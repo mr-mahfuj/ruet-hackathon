@@ -2,9 +2,6 @@
 
 process() returns (status, body). It never raises for a valid event.
 
-Rulesets compile in the background (DECISIONS.md D-05). The expected answer to
-SESSION_START and RULES_UPDATE is always the plain ACK (Rule Language §1.8), so it
-is sent at once; the first money event that needs the new rules waits for them.
 """
 
 import asyncio
@@ -14,48 +11,29 @@ import time
 from starlette.concurrency import run_in_threadpool
 
 from ..rules.rules_features import DHAKA, IN_TYPES, OUT_TYPES, parse_ts
-from ..rules.rules_service import compile_ruleset, evaluate, no_rules
+from ..rules.rules_service import CompilationFailed, compile_ruleset, evaluate, no_rules
 from . import decide_serializer as out
 
 log = logging.getLogger("night_watch.decide")
 
-BACKGROUND_COMPILE_S = 20.0
-# SPEC §5.1: each /decide call is answered within 8 s, counted from its arrival.
-RULES_WAIT_S = 6.8
+# SPEC §5.1 allows eight seconds including sequencing and HTTP overhead.
+COMPILE_RESPONSE_BUDGET_S = 7.5
 
 
-def _start_compile(night, ruleset, fallback):
-    """Compile `ruleset` in the background. On failure the previous ruleset stays in force
-    (`fallback`, a task or a compiled ruleset), as Rule Language §1.8 says."""
-
-    async def run():
-        try:
-            compiled = await run_in_threadpool(compile_ruleset, ruleset, BACKGROUND_COMPILE_S)
-        except Exception:  # noqa: BLE001 - CompilationFailed or a gateway problem
-            log.warning("ruleset %s did not compile", ruleset.get("version"))
-            compiled = await fallback if isinstance(fallback, asyncio.Task) else fallback
-        if night.ruleset_task is task:
-            night.last_ready = compiled
-        return compiled
-
-    task = asyncio.create_task(run())
-    night.ruleset_task = task
-
-
-async def _live_rules(night, arrived_at):
-    """The ruleset in force for this event, waiting for a compile still in progress."""
-    task = night.ruleset_task
-    if task.done():
-        return task.result()
-    remaining = arrived_at + RULES_WAIT_S - time.monotonic()
+async def _install_rules(night, ruleset, arrived_at):
+    remaining = arrived_at + COMPILE_RESPONSE_BUDGET_S - time.monotonic()
     try:
-        return await asyncio.wait_for(asyncio.shield(task), timeout=max(0.05, remaining))
-    except asyncio.TimeoutError:
-        log.warning("session %s: rules not ready in time, using the last ready ruleset", night.session_id)
-        return night.last_ready
+        compiled = await asyncio.wait_for(
+            run_in_threadpool(compile_ruleset, ruleset, remaining), timeout=remaining
+        )
+    except (CompilationFailed, asyncio.TimeoutError):
+        log.warning("ruleset %s did not compile", ruleset.get("version"))
+        return 422, out.error("COMPILATION_FAILED")
+    night.ruleset = compiled
+    return 200, out.ack()
 
 
-async def _session_start(night, event):
+async def _session_start(night, event, arrived_at):
     config = event["config"]
     night.config = config
     night.gap_timeout_s = config["gap_timeout_ms"] / 1000
@@ -64,15 +42,8 @@ async def _session_start(night, event):
         a["account_id"]: {"customer_id": a["customer_id"], "available": a["balance"], "frozen": False}
         for a in config["accounts"]
     }
-    # Until the rules compile (or if they never do), events get the ruleset's default.
-    night.last_ready = no_rules(config["rules"])
-    _start_compile(night, config["rules"], night.last_ready)
-    return 200, out.ack()
-
-
-async def _rules_update(night, event):
-    _start_compile(night, event["rules"], night.ruleset_task)
-    return 200, out.ack()
+    night.ruleset = no_rules(config["rules"])
+    return await _install_rules(night, config["rules"], arrived_at)
 
 
 def _analyst_verdict(night, event):
@@ -105,7 +76,7 @@ def _internal_payee(night, event):
     return None
 
 
-async def _money(night, event, arrived_at):
+def _money(night, event):
     account_id = event["account_id"]
     account = night.accounts[account_id]
     amount = event["amount"]
@@ -130,7 +101,7 @@ async def _money(night, event, arrived_at):
         )
     # Step 4: rule engine.
     ctx = {"available_balance": account["available"], "confirmed_fraud_payees": night.confirmed_fraud_payees}
-    result = evaluate(await _live_rules(night, arrived_at), event, night.history, ctx)
+    result = evaluate(night.ruleset, event, night.history, ctx)
     decision = result["decision"]
     reason_codes = result["reason_codes"]
     explanation = _explanation(decision, reason_codes, result["matched_rules"], result["facts"])
@@ -174,13 +145,13 @@ async def _money(night, event, arrived_at):
 async def process(night, event, arrived_at):
     event_type = event["type"]
     if event_type == "SESSION_START":
-        response = await _session_start(night, event)
+        response = await _session_start(night, event, arrived_at)
     elif event_type == "RULES_UPDATE":
-        response = await _rules_update(night, event)
+        response = await _install_rules(night, event["rules"], arrived_at)
     elif event_type == "ANALYST_VERDICT":
         response = _analyst_verdict(night, event)
     elif event_type in OUT_TYPES or event_type in IN_TYPES:
-        response = await _money(night, event, arrived_at)
+        response = _money(night, event)
     else:
         response = (200, out.ack())
     night.history.append(event)

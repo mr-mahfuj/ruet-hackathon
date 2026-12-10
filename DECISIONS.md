@@ -27,3 +27,7 @@ Order we apply, top wins (fill from spec; ask if unclear):
 ## Verification note for D-05 (10 December 2026)
 
 Rule Language §1.8 requires a compilation failure to return HTTP 422, consume the sequence turn and replay the same 422 on duplicate delivery. The expected ACK described in the scoring paragraph applies to a successful translation. During the audit the local service lacked its compiler key, acknowledged SESSION_START and then approved a payment that the supplied rule would decline. D-05 therefore leaves R-12 open. The module owner should review D-05 before changing the response behavior.
+
+## D-06 — compilation failure response (supersedes D-05)
+
+Approved by the user on 10 December 2026. Rule Language §1.8 requires compilation to finish within the request. Install the ruleset on success and ACK. On compilation failure or timeout return HTTP 422 with COMPILATION_FAILED and consume the sequence turn. Replay the stored response on duplicate delivery. A failed start retains the default and a failed update retains the previous ruleset.

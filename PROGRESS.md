@@ -37,7 +37,7 @@ Requirements cite [SPEC.md](SPEC.md). Test paths are planned. Edit **only your o
 | R-09 | decide | | `POST /decide` | Unknown money account or internal payee account (§8.4) | 400 | UNKNOWN_ACCOUNT | `tests/decide/cases.edge.json` | 🔴 |
 | R-10 | decide | | `POST /decide` | Known sequence with a different payload (§8.4) | 409 | PAYLOAD_MISMATCH | `tests/decide/cases.edge.json` | 🔴 |
 | R-11 | decide | | `POST /decide` | Late delivery after a sequence gap was skipped (§§6, 8.4) | 409 | STALE_SEQ | `tests/decide/cases.edge.json` | 🔴 |
-| R-12 | decide | | `POST /decide` | Compilation fails on SESSION_START or RULES_UPDATE (§§5, 8.4, 9) | 422 | COMPILATION_FAILED and the sequence turn is consumed | `tests/decide/cases.edge.json` | 🔴 |
+| R-12 | decide | | `POST /decide` | Compilation fails on SESSION_START or RULES_UPDATE (§§5, 8.4, 9) | 422 | COMPILATION_FAILED and the sequence turn is consumed | `tests/decide/test_decide_unit.py` | 🟡 local pass, deployment pending |
 | R-13 | decide | | `POST /decide` | Identical delivery for a processed sequence (§6) | Original status | Exact original response | `tests/decide/cases.edge.json` | 🔴 |
 | R-14 | decide | | `POST /decide` | Concurrent nights, out-of-order deliveries, and same-account bursts (§§2, 6, 12) | Per event | Isolated state and sequence-ordered effects. Honor the configured gap timeout and 8-second HTTP deadline. | `tests/decide/cases.edge.json` | 🔴 |
 
@@ -59,7 +59,7 @@ The HTTP service uses in-memory session state under D-04.
 | Metric | Value |
 |---|---|
 | Total cases | 8 nights, 50 deliveries (Night 0 and seven scenario files) |
-| Passing (local) | 7/8 nights, 49/50 deliveries with the configured compiler key |
+| Passing (local) | 8/8 nights, 50/50 deliveries on the corrected audit branch |
 | Passing (public URL) | 8/8 nights, 50/50 deliveries |
 
 ## Edge-case coverage
@@ -105,3 +105,9 @@ The HTTP service uses in-memory session state under D-04.
 All 44 pytest tests passed in 19.90 s, including live compilation and the disposable PostgreSQL schema test. In a separate localhost HTTP server process, 49 of 50 deliveries passed. Night 03 sequence 2 returned HOLD and the expected balance and facts, but omitted R-DORM-A and ACCOUNT_TAKEOVER. The slowest local fixture response took 5.118 s. Different results across the two processes warrant checking repeated fresh translations of R-DORM-A.
 
 Render again passed all 50 deliveries. Its slowest fixture response took 0.288 s. Both targets correctly declined a fresh balance-threshold case and replayed the same response on duplicate delivery. The earlier R-12 finding remains open.
+
+### Approved R-12 and Night 03 changes
+
+The updated branch passed all 45 pytest tests and all 50 localhost fixture deliveries. The slowest local delivery took 4.834 seconds. With compilation deliberately unavailable, localhost returned the required 422 on start and duplicate, then applied the default on the next payment. The update failure and retention of the previous ruleset passed in the unit suite.
+
+Three fresh compiler processes preserved the explicit negation and both hour bounds in R-DORM-A. The earlier missed match was not reproduced. The existing Render deployment passed all 50 fixture deliveries. Verification of the updated code on Render awaits deployment by the deployment owner.
