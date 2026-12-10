@@ -104,6 +104,9 @@ def _call_gateway(text: str, timeout: float) -> str:
         "model": os.environ.get("PUKU_MODEL", DEFAULT_MODEL),
         "max_tokens": 800,
         "temperature": 0,
+        # The model thinks before answering by default, which costs seconds. Some gateway
+        # backends honour this switch and answer in about 1.5 s.
+        "thinking": {"type": "disabled"},
         "system": _system_prompt(),
         "messages": [{"role": "user", "content": f"Rule text:\n{text}"}],
     }
@@ -244,7 +247,7 @@ def _compile_texts(texts: list, deadline: float) -> dict:
     return results
 
 
-def compile_ruleset(ruleset: dict) -> dict:
+def compile_ruleset(ruleset: dict, budget_s: float = COMPILE_BUDGET_S) -> dict:
     """Compile a ruleset from SESSION_START or RULES_UPDATE. Raises CompilationFailed."""
     if not isinstance(ruleset, dict) or not isinstance(ruleset.get("rules"), list):
         raise CompilationFailed("ruleset has no rules")
@@ -252,7 +255,7 @@ def compile_ruleset(ruleset: dict) -> dict:
     rules = ruleset["rules"]
     # A disabled rule is skipped completely (Rule Language §1.2), so it is not compiled.
     texts = list(dict.fromkeys(r["text"] for r in rules if r.get("enabled")))
-    bodies = _compile_texts(texts, time.monotonic() + COMPILE_BUDGET_S) if texts else {}
+    bodies = _compile_texts(texts, time.monotonic() + budget_s) if texts else {}
     compiled_rules = []
     for rule in rules:
         entry = {"id": rule["id"], "priority": rule["priority"], "enabled": bool(rule.get("enabled"))}
