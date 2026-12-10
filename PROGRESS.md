@@ -47,7 +47,8 @@ Requirements cite [SPEC.md](SPEC.md). Test paths are planned. Edit **only your o
 |---|---|---|---|
 | shared + registry (lead) | | feat/shared | 🔴 |
 | health | | feature/health | 🟡 |
-| decide | | feat/decide | 🔴 |
+| decide | Mrinmoy | feat/decide | 🟡 local: Night 0 over HTTP with live compiler OK; 7 `test`-branch nights pass; unit tests pass. Not deployed yet |
+| rules (compiler, engine, facts, features; no route) | Mrinmoy | feature/my-feature (merged into feat/decide) | 🟡 unit + live compiler tests pass locally |
 
 Shared storage setup (Codex) passed the migration test on local PostgreSQL. The
 five `night_watch` tables were also verified in the configured database.
