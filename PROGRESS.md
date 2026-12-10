@@ -49,6 +49,10 @@ Requirements cite [SPEC.md](SPEC.md). Test paths are planned. Edit **only your o
 | health | | feature/health | 🟡 |
 | decide | | feat/decide | 🔴 |
 
+Shared storage setup (Codex) passed the migration test on local PostgreSQL. The
+five `night_watch` tables were also verified in the configured database.
+The API still needs to use the store before the HTTP requirements can be tested.
+
 ## Practice set
 
 | Metric | Value |
