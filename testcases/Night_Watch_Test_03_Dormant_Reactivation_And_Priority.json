@@ -1,0 +1,132 @@
+{
+ "night": "T-03",
+ "path": "main",
+ "waves": [],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-103",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:00+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-401",
+       "customer_id": "C-401",
+       "balance": 100000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-DORM-B",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the customer was last active before tonight 180 days ago or more, and the amount as a percentage of their average monthly outgoing amount is 500 or more, then hold it for the analysts as a dormant reactivation, and keep checking the rest."
+       },
+       {
+        "id": "R-DORM-A",
+        "priority": 10,
+        "enabled": true,
+        "text": "If it is not the case that the event happened in the customer's usual city or district, and the Dhaka hour of the event is 0 or more, and the Dhaka hour of the event is less than 5, then hold it for the analysts as an account takeover, and keep checking the rest."
+       },
+       {
+        "id": "R-DISABLED",
+        "priority": 5,
+        "enabled": false,
+        "text": "If the customer's available balance before this event is 50000 Taka or more, then decline it as dormant reactivation, and don't check any further rules."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-103",
+    "seq": 2,
+    "received_at": "2026-12-11T01:15:02+06:00",
+    "ts": "2026-12-11T01:15:00+06:00",
+    "type": "MFS_CASHOUT",
+    "customer": {
+     "id": "C-401",
+     "segment": "GENERAL",
+     "age_band": "46-59",
+     "avg_monthly_out": 0,
+     "home_geo": "Sylhet",
+     "account_age_days": 2000,
+     "last_active_days": 240
+    },
+    "account_id": "A-401",
+    "amount": 15000,
+    "agent_id": "AG-55",
+    "geo": "Dhaka",
+    "memo": "cash need"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "ACCOUNT_TAKEOVER",
+     "DORMANT_REACTIVATION"
+    ],
+    "matched_rules": [
+     "R-DORM-A",
+     "R-DORM-B"
+    ],
+    "actions": [],
+    "balance_after": 85000,
+    "facts": {
+     "txn.geo_is_home": false,
+     "txn.hour": 1,
+     "txn.amount_pct_of_monthly_avg": 1500000
+    },
+    "explanation": "HOLD by R-DORM-A (ACCOUNT_TAKEOVER) and R-DORM-B (DORMANT_REACTIVATION); R-DORM-A ran before R-DORM-B by ascending id tie-break; R-DISABLED is disabled."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-103",
+    "seq": 3,
+    "received_at": "2026-12-11T01:20:00+06:00",
+    "ts": "2026-12-11T01:20:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  }
+ ]
+}

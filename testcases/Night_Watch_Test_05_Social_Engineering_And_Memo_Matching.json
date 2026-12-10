@@ -1,0 +1,164 @@
+{
+ "night": "T-05",
+ "path": "main",
+ "waves": [],
+ "saved_reference": null,
+ "saved_if_answered": null,
+ "night_taka": null,
+ "deliveries": [
+  {
+   "event": {
+    "session_id": "S-105",
+    "seq": 1,
+    "received_at": "2026-12-10T22:30:00+06:00",
+    "ts": "2026-12-10T22:30:00+06:00",
+    "type": "SESSION_START",
+    "config": {
+     "night_start": "2026-12-10T22:30:00+06:00",
+     "night_end": "2026-12-11T04:00:00+06:00",
+     "hold_capacity_per_hour": 5,
+     "gap_timeout_ms": 1500,
+     "accounts": [
+      {
+       "account_id": "A-601",
+       "customer_id": "C-601",
+       "balance": 120000
+      }
+     ],
+     "rules": {
+      "version": "R-1",
+      "default": {
+       "decision": "APPROVE",
+       "reason": "NONE"
+      },
+      "rules": [
+       {
+        "id": "R-SCAM-01",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the customer is in the elderly segment, and it's a transfer, and the memo contains any of these, ignoring case: \"lottery\", \"prize\", \"urgent\", and the full minutes since the customer last added this payee as a beneficiary is 30 minutes or less, then hold it for the analysts as a social engineering scam, and don't check any further rules."
+       },
+       {
+        "id": "R-SCAM-02",
+        "priority": 20,
+        "enabled": true,
+        "text": "If the latest memo on an earlier transfer from the same account is missing or null, and the number of days ago the customer first paid this payee is 7 or less, then hold it for the analysts as a social engineering scam, and keep checking the rest."
+       }
+      ]
+     }
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-105",
+    "seq": 2,
+    "received_at": "2026-12-10T22:35:01+06:00",
+    "ts": "2026-12-10T22:35:00+06:00",
+    "type": "BENEFICIARY_ADD",
+    "customer": {
+     "id": "C-601",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 3650,
+     "last_active_days": 5
+    },
+    "beneficiary": {
+     "account_id": "X-880",
+     "bank": "Sonali Bank",
+     "name": "Prize Desk"
+    }
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-105",
+    "seq": 3,
+    "received_at": "2026-12-10T22:45:02+06:00",
+    "ts": "2026-12-10T22:45:00+06:00",
+    "type": "TRANSFER",
+    "customer": {
+     "id": "C-601",
+     "segment": "ELDERLY",
+     "age_band": "60+",
+     "avg_monthly_out": 15000,
+     "home_geo": "Rajshahi",
+     "account_age_days": 3650,
+     "last_active_days": 5
+    },
+    "account_id": "A-601",
+    "amount": 25000,
+    "rail": "BEFTN",
+    "device_id": "D-601",
+    "geo": "Rajshahi",
+    "counterparty": {
+     "account_id": "X-880",
+     "bank": "Sonali Bank",
+     "name": "Prize Desk",
+     "first_seen": "2026-12-08"
+    },
+    "memo": "Claiming PRIZE fee"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "HOLD",
+    "reason_codes": [
+     "SOCIAL_ENGINEERING_SCAM"
+    ],
+    "matched_rules": [
+     "R-SCAM-01"
+    ],
+    "actions": [],
+    "balance_after": 95000,
+    "facts": {
+     "counterparty.mins_since_beneficiary_add": 10,
+     "f.last_memo": null,
+     "counterparty.first_seen_days": 2
+    },
+    "explanation": "HOLD by R-SCAM-01 (SOCIAL_ENGINEERING_SCAM); memo matched \"prize\" case-insensitively and beneficiary was added 10 minutes ago."
+   }
+  },
+  {
+   "event": {
+    "session_id": "S-105",
+    "seq": 4,
+    "received_at": "2026-12-10T22:55:00+06:00",
+    "ts": "2026-12-10T22:55:00+06:00",
+    "type": "SESSION_END"
+   },
+   "wave": "seq",
+   "status": 200,
+   "body": {
+    "decision": "ACK",
+    "reason_codes": [
+     "NONE"
+    ],
+    "matched_rules": [],
+    "actions": []
+   }
+  }
+ ]
+}
