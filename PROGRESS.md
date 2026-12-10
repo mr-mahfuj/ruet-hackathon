@@ -37,7 +37,7 @@ Requirements cite [SPEC.md](SPEC.md). Test paths are planned. Edit **only your o
 | R-09 | decide | | `POST /decide` | Unknown money account or internal payee account (§8.4) | 400 | UNKNOWN_ACCOUNT | `tests/decide/cases.edge.json` | 🔴 |
 | R-10 | decide | | `POST /decide` | Known sequence with a different payload (§8.4) | 409 | PAYLOAD_MISMATCH | `tests/decide/cases.edge.json` | 🔴 |
 | R-11 | decide | | `POST /decide` | Late delivery after a sequence gap was skipped (§§6, 8.4) | 409 | STALE_SEQ | `tests/decide/cases.edge.json` | 🔴 |
-| R-12 | decide | | `POST /decide` | Compilation fails on SESSION_START or RULES_UPDATE (§§5, 8.4, 9) | 422 | COMPILATION_FAILED and the sequence turn is consumed | `tests/decide/cases.edge.json` | 🔴 |
+| R-12 | decide | | `POST /decide` | Compilation fails on SESSION_START or RULES_UPDATE (§§5, 8.4, 9) | 422 | COMPILATION_FAILED and the sequence turn is consumed | `tests/decide/test_decide_unit.py` | 🟡 local pass, deployment pending |
 | R-13 | decide | | `POST /decide` | Identical delivery for a processed sequence (§6) | Original status | Exact original response | `tests/decide/cases.edge.json` | 🔴 |
 | R-14 | decide | | `POST /decide` | Concurrent nights, out-of-order deliveries, and same-account bursts (§§2, 6, 12) | Per event | Isolated state and sequence-ordered effects. Honor the configured gap timeout and 8-second HTTP deadline. | `tests/decide/cases.edge.json` | 🔴 |
 
@@ -52,15 +52,15 @@ Requirements cite [SPEC.md](SPEC.md). Test paths are planned. Edit **only your o
 
 Shared storage setup (Codex) passed the migration test on local PostgreSQL. The
 five `night_watch` tables were also verified in the configured database.
-The API still needs to use the store before the HTTP requirements can be tested.
+The HTTP service uses in-memory session state under D-04.
 
 ## Practice set
 
 | Metric | Value |
 |---|---|
-| Total cases | |
-| Passing (local) | |
-| Passing (public URL) | |
+| Total cases | 8 nights, 50 deliveries (Night 0 and seven scenario files) |
+| Passing (local) | 8/8 nights, 50/50 deliveries on the corrected audit branch |
+| Passing (public URL) | 8/8 nights, 50/50 deliveries |
 
 ## Edge-case coverage
 
@@ -94,5 +94,22 @@ The API still needs to use the store before the HTTP requirements can be tested.
 
 ## Known gaps
 
-- FastAPI scaffold only. Endpoint implementations, tests, and deployment are pending.
-- The Rule Language document and Night 0 fixture are absent from this checkout.
+- Audit on 10 December 2026, local revision `bfac50e`. Both HTTP endpoints responded on localhost and on the supplied Render deployment. The deployed revision was not independently identified.
+- Before the local compiler key was configured, local pytest with disposable PostgreSQL produced 37 passes, 6 failures and 1 skip (live compiler). The local process had no PUKU_API_KEY. HTTP validation scenario 06 passed locally. Every other night had at least one incorrect rule-dependent response.
+- In the initial replay, Render returned the expected statuses, JSON content type and fixture fields for all 50 deliveries using fresh sessions. Health took 0.223 s and the slowest fixture delivery took 0.197 s. An additional fresh balance-threshold rule correctly declined in 4.340 s and its duplicate repeated the response. Locally the same rule produced APPROVE.
+- R-12 is open. The local service returned ACK despite the unavailable compiler. D-05 also permits use of an older ruleset while compilation is pending. See Rule Language §1.8.
+- The eight nights do not establish hidden-case correctness, sustained 30-request burst performance, cold-start readiness or 48-hour availability. The requirement matrix above is the module owners’ tracking record.
+
+### Rerun with the local compiler key
+
+All 44 pytest tests passed in 19.90 s, including live compilation and the disposable PostgreSQL schema test. In a separate localhost HTTP server process, 49 of 50 deliveries passed. Night 03 sequence 2 returned HOLD and the expected balance and facts, but omitted R-DORM-A and ACCOUNT_TAKEOVER. The slowest local fixture response took 5.118 s. Different results across the two processes warrant checking repeated fresh translations of R-DORM-A.
+
+Render again passed all 50 deliveries. Its slowest fixture response took 0.288 s. Both targets correctly declined a fresh balance-threshold case and replayed the same response on duplicate delivery. The earlier R-12 finding remains open.
+
+### Approved R-12 and Night 03 changes
+
+The updated branch passed all 45 pytest tests and all 50 localhost fixture deliveries. The slowest local delivery took 4.834 seconds. With compilation deliberately unavailable, localhost returned the required 422 on start and duplicate, then applied the default on the next payment. The update failure and retention of the previous ruleset passed in the unit suite.
+
+Three fresh compiler processes preserved the explicit negation and both hour bounds in R-DORM-A. The earlier missed match was not reproduced. The existing Render deployment passed all 50 fixture deliveries. Verification of the updated code on Render awaits deployment by the deployment owner.
+
+Local Night Watch hardening on the audit branch: R-03 has 15 additional HTTP fact cases. The 50 existing deliveries, including all seven exact Night 0 bodies, passed with offline rule fixtures. See LOOP_STATE.md for round results.

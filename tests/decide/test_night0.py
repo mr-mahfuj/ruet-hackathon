@@ -34,11 +34,7 @@ async def _replay():
         for delivery, (status, body) in zip(group, await _send_group(group)):
             seq = delivery["event"]["seq"]
             assert status == delivery["status"], (seq, body)
-            for field, expected in delivery["body"].items():
-                if field == "explanation":
-                    assert isinstance(body.get("explanation"), str) and body["explanation"]
-                else:
-                    assert body.get(field) == expected, (seq, field, body.get(field), expected)
+            assert body == delivery["body"], (seq, body)
 
 
 def test_night0_replay(monkeypatch):

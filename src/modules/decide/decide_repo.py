@@ -15,8 +15,7 @@ class Night:
         self.gap_timeout_s = 1.5  # SPEC §6.2 default; replaced by config.gap_timeout_ms
         self.hold_capacity = 0
         self.accounts: dict = {}  # account_id -> {"customer_id", "available", "frozen"}
-        self.ruleset_task = None  # asyncio.Task -> compiled ruleset in force for later events
-        self.last_ready = None  # last compiled ruleset, used if a compile is late
+        self.ruleset = None
         self.next_seq = 1
         self.stored: dict = {}  # seq -> (status, body, payload_key)
         self.waiting: dict = {}  # seq -> event that arrived before its turn

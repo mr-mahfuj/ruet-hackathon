@@ -1,0 +1,137 @@
+[
+  {
+    "id": "lower-end",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: Number of earlier transfers, MFS cash-outs, card payments or bill payments (`TRANSFER`, `MFS_CASHOUT`, `CARD_TXN`, `BILL_PAY`) of the same account (`account_id`), whose time is in the $N$ minutes before this event (both ends of the window included). The current event does not count. `0` if none. $N$ is `10`, `15`, `20`, `25` or `30`; no other window is defined. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "An event at the lower endpoint counts.",
+    "fact": "f.out_count_10m",
+    "delay_seconds": 600,
+    "expected": 1
+  },
+  {
+    "id": "before-lower",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: Number of earlier transfers, MFS cash-outs, card payments or bill payments (`TRANSFER`, `MFS_CASHOUT`, `CARD_TXN`, `BILL_PAY`) of the same account (`account_id`), whose time is in the $N$ minutes before this event (both ends of the window included). The current event does not count. `0` if none. $N$ is `10`, `15`, `20`, `25` or `30`; no other window is defined. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "One second beyond the lower endpoint expires.",
+    "fact": "f.out_count_10m",
+    "delay_seconds": 601,
+    "expected": 0
+  },
+  {
+    "id": "sum-upper-interior",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: Sum of `event.amount` over the earlier transfers, MFS cash-outs, card payments or bill payments (`TRANSFER`, `MFS_CASHOUT`, `CARD_TXN`, `BILL_PAY`) of the same account (`account_id`), whose time is in the $N$ minutes before this event (both ends of the window included); events without `event.amount` are skipped. The current event does not count. `0` if none. $N$ is `15`, `30`, `60` or `90`; no other window is defined. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "An earlier transfer immediately before a rule change counts while the current event is excluded.",
+    "fact": "f.out_sum_15m",
+    "delay_seconds": 2,
+    "expected": 71
+  },
+  {
+    "id": "include-current",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: Sum of `event.amount` over the earlier transfers, MFS cash-outs, card payments or bill payments (`TRANSFER`, `MFS_CASHOUT`, `CARD_TXN`, `BILL_PAY`) of the same account (`account_id`), whose time is in the 30 minutes before this event (both ends of the window included); events without `event.amount` are skipped. The current event also counts if it qualifies. `0` if none. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "The expired transfer drops out but the current transfer counts.",
+    "fact": "f.out_sum_30m_inc",
+    "delay_seconds": 1801,
+    "expected": 11
+  },
+  {
+    "id": "missing-card",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: Number of earlier card payments (`CARD_TXN`) of the same card (`card_id`), whose time is in the 30 minutes before this event (both ends of the window included). The current event does not count. `0` if none. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "Transfers have no shared card key.",
+    "fact": "f.card_30m",
+    "delay_seconds": 60,
+    "expected": null
+  },
+  {
+    "id": "empty-maximum",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: Largest `event.amount` among the earlier MFS cash-outs (`MFS_CASHOUT`) of the same account (`account_id`), whose time is in the 45 minutes before this event (both ends of the window included). The current event does not count. Missing if none. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "No cash-out supplied an amount.",
+    "fact": "f.cash_max_45m",
+    "delay_seconds": 60,
+    "expected": null
+  },
+  {
+    "id": "empty-count",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: Number of earlier bill payments (`BILL_PAY`) of the same account (`account_id`), whose time is in the 20 minutes before this event (both ends of the window included). The current event does not count. `0` if none. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "No bill was processed.",
+    "fact": "f.bills_20m",
+    "delay_seconds": 60,
+    "expected": 0
+  },
+  {
+    "id": "customer-sum",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: Sum of `event.amount` over the earlier transfers or logins (`TRANSFER`, `LOGIN`) of the same customer (`customer.id`), whose time is in the 60 minutes before this event (both ends of the window included); events without `event.amount` are skipped. The current event does not count. `0` if none. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "An earlier transfer under an older ruleset counts at the one-hour boundary.",
+    "fact": "f.cust_amt_60m",
+    "delay_seconds": 3600,
+    "expected": 71
+  },
+  {
+    "id": "new-payee-sum",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: Sum of `event.amount` over the earlier transfers (`TRANSFER`) of the same account (`account_id`) whose `event.counterparty.first_seen` is missing or `null`, whose time is in the 90 minutes before this event (both ends of the window included); events without `event.amount` are skipped. The current event does not count. `0` if none. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "A transfer with null first_seen remains eligible at 90 minutes.",
+    "fact": "f.out_new_sum_90m",
+    "delay_seconds": 5400,
+    "expected": 71
+  },
+  {
+    "id": "minutes-floor",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: Whole minutes, rounded down, from the latest earlier event among the transfers, MFS cash-outs, card payments or bill payments (`TRANSFER`, `MFS_CASHOUT`, `CARD_TXN`, `BILL_PAY`) of the same account (`account_id`) to this event. Missing if there is none. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "A sub-minute interval rounds down.",
+    "fact": "f.mins_since_out",
+    "delay_seconds": 59,
+    "expected": 0
+  },
+  {
+    "id": "unseen-login",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: Whole minutes, rounded down, from the latest earlier event among the logins (`LOGIN`) of the same customer (`customer.id`) whose `event.success` equals `true` to this event. Missing if there is none. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "Absence of a successful login is missing.",
+    "fact": "f.mins_since_login",
+    "delay_seconds": 59,
+    "expected": null
+  },
+  {
+    "id": "last-memo",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: The `event.memo` of the latest earlier event among the transfers (`TRANSFER`) of the same account (`account_id`). Missing if there is none, or if that event has no `event.memo`. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "Latest memo survives the ruleset update without a rolling cutoff.",
+    "fact": "f.last_memo",
+    "delay_seconds": 5401,
+    "expected": "কথা"
+  },
+  {
+    "id": "one-sender",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: Number of different values of `event.account_id` (values of different types differ) among the earlier transfers (`TRANSFER`) of the same payee account (`counterparty.account_id`), whose time is in the 15 minutes before this event (both ends of the window included). The current event also counts if it qualifies. `0` if none. §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "The current sender counts after all earlier transfers expire.",
+    "fact": "f.senders_15m",
+    "delay_seconds": 901,
+    "expected": 1
+  },
+  {
+    "id": "available",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: integer §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "Debit from an odd opening balance above binary64 exact integer range.",
+    "fact": "account.balance",
+    "delay_seconds": 120,
+    "expected": 9007199254740994
+  },
+  {
+    "id": "midnight",
+    "area": "Facts",
+    "spec_ref": "Rule Language §2: integer §1.6: \"In the $W$ minutes before this event (both ends of the window included)\" means its `ts` lies in $[t - W, t]$, where $t$ is this event's `ts`. Minutes \"since\" are whole minutes, rounded down.",
+    "why": "Midnight in Dhaka is hour zero.",
+    "fact": "txn.hour",
+    "delay_seconds": 3600,
+    "expected": 0
+  }
+]
