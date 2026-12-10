@@ -23,3 +23,7 @@ Order we apply, top wins (fill from spec; ask if unclear):
 ## Assumptions to list in README
 
 - (none yet)
+
+## Verification note for D-05 (10 December 2026)
+
+Rule Language §1.8 requires a compilation failure to return HTTP 422, consume the sequence turn and replay the same 422 on duplicate delivery. The expected ACK described in the scoring paragraph applies to a successful translation. During the audit the local service lacked its compiler key, acknowledged SESSION_START and then approved a payment that the supplied rule would decline. D-05 therefore leaves R-12 open. The module owner should review D-05 before changing the response behavior.

@@ -52,15 +52,15 @@ Requirements cite [SPEC.md](SPEC.md). Test paths are planned. Edit **only your o
 
 Shared storage setup (Codex) passed the migration test on local PostgreSQL. The
 five `night_watch` tables were also verified in the configured database.
-The API still needs to use the store before the HTTP requirements can be tested.
+The HTTP service uses in-memory session state under D-04.
 
 ## Practice set
 
 | Metric | Value |
 |---|---|
-| Total cases | |
-| Passing (local) | |
-| Passing (public URL) | |
+| Total cases | 8 nights, 50 deliveries (Night 0 and seven scenario files) |
+| Passing (local) | 1/8 nights, 34/50 deliveries without a local compiler key |
+| Passing (public URL) | 8/8 nights, 50/50 deliveries |
 
 ## Edge-case coverage
 
@@ -94,5 +94,8 @@ The API still needs to use the store before the HTTP requirements can be tested.
 
 ## Known gaps
 
-- FastAPI scaffold only. Endpoint implementations, tests, and deployment are pending.
-- The Rule Language document and Night 0 fixture are absent from this checkout.
+- Audit on 10 December 2026, local revision `bfac50e`. Both HTTP endpoints responded on localhost and on the supplied Render deployment. The deployed revision was not independently identified.
+- Local pytest with disposable PostgreSQL produced 37 passes, 6 failures and 1 skip (live compiler). The local process had no PUKU_API_KEY. HTTP validation scenario 06 passed locally. Every other night had at least one incorrect rule-dependent response.
+- Render returned the expected statuses, JSON content type and fixture fields for all 50 deliveries using fresh sessions. Health took 0.223 s and the slowest fixture delivery took 0.197 s. An additional fresh balance-threshold rule correctly declined in 4.340 s and its duplicate repeated the response. Locally the same rule produced APPROVE.
+- R-12 is open. The local service returned ACK despite the unavailable compiler. D-05 also permits use of an older ruleset while compilation is pending. See Rule Language §1.8.
+- The eight nights do not establish hidden-case correctness, sustained 30-request burst performance, cold-start readiness or 48-hour availability. The requirement matrix above is the module owners’ tracking record.
