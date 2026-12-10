@@ -1,0 +1,10 @@
+[
+  {
+    "requirement": "R-01",
+    "method": "GET",
+    "path": "/health",
+    "status": 200,
+    "content_type": "application/json",
+    "body": {"status": "ok"}
+  }
+]

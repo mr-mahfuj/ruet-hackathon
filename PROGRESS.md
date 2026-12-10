@@ -26,7 +26,7 @@ Requirements cite [SPEC.md](SPEC.md). Test paths are planned. Edit **only your o
 
 | ID | Module | Owner | Endpoint | Condition | Expected status | Expected body | Test case file | Status |
 |---|---|---|---|---|---|---|---|---|
-| R-01 | health | | `GET /health` | Ready within 90 seconds (§§5, 12) | 200 | {"status":"ok"} | `tests/health/cases.practice.json` | 🔴 |
+| R-01 | health | | `GET /health` | Ready within 90 seconds (§§5, 12) | 200 | {"status":"ok"} | `tests/health/cases.practice.json` | 🟡 |
 | R-02 | decide | | `POST /decide` | Valid non-money event (§8.2) | 200 | ACK, NONE, empty matched rules and actions | `tests/decide/cases.practice.json` | 🔴 |
 | R-03 | decide | | `POST /decide` | Money event (§§8, 10) | 200 | Decision, reason codes, matched rules, actions, available balance, explanation, and facts when rules run | `tests/decide/cases.practice.json` | 🔴 |
 | R-04 | decide | | `POST /decide` | Invalid JSON or non-object (§8.4) | 400 | MALFORMED_JSON | `tests/decide/cases.edge.json` | 🔴 |
@@ -46,7 +46,7 @@ Requirements cite [SPEC.md](SPEC.md). Test paths are planned. Edit **only your o
 | Module | Owner | Branch | Status |
 |---|---|---|---|
 | shared + registry (lead) | | feat/shared | 🔴 |
-| health | | feat/health | 🔴 |
+| health | | feature/health | 🟡 |
 | decide | | feat/decide | 🔴 |
 
 ## Practice set
