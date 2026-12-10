@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from src.main import app
+from tests.decide.offline_scenarios import replay_offline as replay_offline
 
 TESTCASES_DIR = Path(__file__).resolve().parent.parent / "testcases"
 CASE_FILES = sorted(TESTCASES_DIR.glob("*.json"))
