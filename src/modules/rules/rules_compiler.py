@@ -73,6 +73,7 @@ Rules:
 - If a phrase names something the keyword table does not define (for example a risk score, or a feature window the table does not list), use the fact name "undefined.<short_snake_case_description>". Never substitute a near match.
 - Boundaries: "X or more"/"at least X" -> gte; "X or less"/"no more than X" -> lte; "more than X" -> gt; "less than X" -> lt.
 - "is not equal to"/"is something other than" -> neq. "it is not the case that ..." -> {"not": ...} over exactly the group it covers. "is missing or null" -> is_missing (value null).
+- Preserve each spoken negation as its own not node. Rewriting not(eq true) as eq false changes the result for a missing fact.
 - "is one of" -> in; "is none of" -> not_in; "contains any of these, ignoring case" -> contains_any. Keep list elements in order, exactly as quoted (case, spacing, Bangla kept).
 - Quoted text values are strings, copied exactly. Numbers are JSON integers exactly as said. true/false are JSON booleans, null is JSON null. If the text names a different type ("the number 1", "the string \\"7000\\""), use that JSON type.
 - Published enum values said in plain words map to the exact enum: "sent by RTGS" -> "RTGS", "elderly customers" -> "ELDERLY", "aged 60 or more" -> "60+".
@@ -203,7 +204,20 @@ def _attempt(text: str, deadline: float) -> dict:
     remaining = deadline - time.monotonic()
     if remaining < 0.5:
         raise CompilationFailed("no time left")
-    return check_compiled(_extract_json(_call_gateway(text, remaining)))
+    compiled = check_compiled(_extract_json(_call_gateway(text, remaining)))
+    # Quoted literals can contain the desk's wording without introducing an operator.
+    wording = re.sub(r'"[^"]*"', '', text.lower())
+    expected = wording.count("it is not the case that")
+    if expected != _negations(compiled["when"]):
+        raise CompilationFailed("translation changed explicit negation")
+    return compiled
+
+
+def _negations(node):
+    if "not" in node:
+        return 1 + _negations(node["not"])
+    return sum(_negations(child) for child in node.get("all", node.get("any", [])))
+
 
 
 def _compile_texts(texts: list, deadline: float) -> dict:

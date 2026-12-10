@@ -76,3 +76,18 @@ def test_night0_rules_compile_to_documented_json():
     }
     assert second["then"] == {"decision": "HOLD", "reason": "ACCOUNT_TAKEOVER", "freeze": False}
     assert second["stop"] is False
+
+
+def test_spoken_negation_cannot_be_replaced_with_eq_false(monkeypatch):
+    import json
+    import time
+    from src.modules.rules import rules_compiler as compiler
+
+    leaf = {"fact": "txn.geo_is_home", "op": "eq", "value": False}
+    body = {"when": leaf, "then": {"decision": "HOLD", "reason": "NONE"}, "stop": True}
+    monkeypatch.setattr(compiler, "_call_gateway", lambda *_: json.dumps(body))
+    text = "If it is not the case that the event happened in the customer's usual city or district"
+    with pytest.raises(CompilationFailed, match="negation"):
+        compiler._attempt(text, time.monotonic() + 5)
+    body["when"] = {"not": dict(leaf, value=True)}
+    assert compiler._attempt(text, time.monotonic() + 5)["when"] == body["when"]

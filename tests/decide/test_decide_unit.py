@@ -121,15 +121,12 @@ def test_duplicate_mismatch_and_stale():
     run(scenario())
 
 
-def test_compilation_failure_still_acks_and_keeps_previous_rules():
-    """D-05: the expected answer is always the ACK. A failed SESSION_START compile leaves
-    only the default; a failed RULES_UPDATE keeps the previous ruleset."""
-
+def test_compilation_failure_replays_422_and_preserves_fallback():
     async def scenario():
         failing = start(rules=("UNKNOWN",))
-        ack = {"decision": "ACK", "reason_codes": ["NONE"], "matched_rules": [], "actions": []}
-        assert await post(failing) == (200, ack)
-        assert await post(failing) == (200, ack)
+        failure = (422, {"error": "COMPILATION_FAILED"})
+        assert await post(failing) == failure
+        assert await post(failing) == failure
         status, body = await post(transfer(2, 100))
         assert body["decision"] == "APPROVE" and body["matched_rules"] == []
 
@@ -139,7 +136,8 @@ def test_compilation_failure_still_acks_and_keeps_previous_rules():
             "version": "U", "default": {"decision": "APPROVE", "reason": "NONE"},
             "rules": [{"id": "UNKNOWN", "priority": 1, "enabled": True, "text": "x"}],
         })
-        assert await post(bad_update) == (200, ack)
+        assert await post(bad_update) == failure
+        assert await post(bad_update) == failure
         status, body = await post(transfer(3, 100))
         assert body["decision"] == "HOLD" and body["matched_rules"] == ["T-HOLD"]
 
