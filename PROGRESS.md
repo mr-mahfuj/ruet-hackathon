@@ -59,7 +59,7 @@ The HTTP service uses in-memory session state under D-04.
 | Metric | Value |
 |---|---|
 | Total cases | 8 nights, 50 deliveries (Night 0 and seven scenario files) |
-| Passing (local) | 1/8 nights, 34/50 deliveries without a local compiler key |
+| Passing (local) | 7/8 nights, 49/50 deliveries with the configured compiler key |
 | Passing (public URL) | 8/8 nights, 50/50 deliveries |
 
 ## Edge-case coverage
@@ -95,7 +95,13 @@ The HTTP service uses in-memory session state under D-04.
 ## Known gaps
 
 - Audit on 10 December 2026, local revision `bfac50e`. Both HTTP endpoints responded on localhost and on the supplied Render deployment. The deployed revision was not independently identified.
-- Local pytest with disposable PostgreSQL produced 37 passes, 6 failures and 1 skip (live compiler). The local process had no PUKU_API_KEY. HTTP validation scenario 06 passed locally. Every other night had at least one incorrect rule-dependent response.
-- Render returned the expected statuses, JSON content type and fixture fields for all 50 deliveries using fresh sessions. Health took 0.223 s and the slowest fixture delivery took 0.197 s. An additional fresh balance-threshold rule correctly declined in 4.340 s and its duplicate repeated the response. Locally the same rule produced APPROVE.
+- Before the local compiler key was configured, local pytest with disposable PostgreSQL produced 37 passes, 6 failures and 1 skip (live compiler). The local process had no PUKU_API_KEY. HTTP validation scenario 06 passed locally. Every other night had at least one incorrect rule-dependent response.
+- In the initial replay, Render returned the expected statuses, JSON content type and fixture fields for all 50 deliveries using fresh sessions. Health took 0.223 s and the slowest fixture delivery took 0.197 s. An additional fresh balance-threshold rule correctly declined in 4.340 s and its duplicate repeated the response. Locally the same rule produced APPROVE.
 - R-12 is open. The local service returned ACK despite the unavailable compiler. D-05 also permits use of an older ruleset while compilation is pending. See Rule Language §1.8.
 - The eight nights do not establish hidden-case correctness, sustained 30-request burst performance, cold-start readiness or 48-hour availability. The requirement matrix above is the module owners’ tracking record.
+
+### Rerun with the local compiler key
+
+All 44 pytest tests passed in 19.90 s, including live compilation and the disposable PostgreSQL schema test. In a separate localhost HTTP server process, 49 of 50 deliveries passed. Night 03 sequence 2 returned HOLD and the expected balance and facts, but omitted R-DORM-A and ACCOUNT_TAKEOVER. The slowest local fixture response took 5.118 s. Different results across the two processes warrant checking repeated fresh translations of R-DORM-A.
+
+Render again passed all 50 deliveries. Its slowest fixture response took 0.288 s. Both targets correctly declined a fresh balance-threshold case and replayed the same response on duplicate delivery. The earlier R-12 finding remains open.
