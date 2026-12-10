@@ -1,8 +1,8 @@
 # Night Watch hardening loop
 
-Current round: Phase 0. See NEEDS_HUMAN.md for open decisions.
+Current checkpoint: Round 1 complete. Round 2 pending. See NEEDS_HUMAN.md for open decisions.
 
-The 50 deliveries include Night 0 (7) and seven scenarios (43). Local engine replay uses hand-translated compiler fixtures. Original explanation prose is checked for presence and meaning under §8.2. Night 0 additionally requires literal equality.
+The 50 deliveries include Night 0 (7) and seven scenarios (43). Local engine replay uses hand-translated compiler fixtures. The existing scenario runner checks explanation presence and type. Semantic fidelity requires a separate review. Night 0 additionally requires literal equality.
 
 ## Delivery audit
 
@@ -71,3 +71,11 @@ Failures: A(code) 0, B(test) 0, C(ambiguous) 0 during the round. Phase 0 fixed t
 Full suite: Night0 7/7, original50 50/50 inclusive, new 15/15. Pytest 58 passed, 2 skipped (gateway and PostgreSQL). Run with `python -m pytest -p tests.decide.offline_scenarios`.  
 Needs human: H-01. Clean-area streak: 1. Open failures: none in offline suite.  
 Checklist: Facts sampled (15); rules, concurrency, ordering, consequences, ledger, idempotency, validation, isolation pending (0 each).
+
+## Final handoff · 20:59 Dhaka, 10 December 2026
+
+Stopped at the user's wrap-up request. One round completed. Facts gained 15 cases. All other areas gained zero. No unfinished round was staged. Final local verification of commit 5c407c6: 58 passed, 2 skipped in 1.61 s. The skipped checks require a live gateway credential and an opted-in disposable PostgreSQL database.
+
+Phase 0 fixed one explanation mismatch and strengthened one golden test; no original expected body or golden data changed. The audit classified 49 deliveries VERIFIED and one UNJUSTIFIED in part (Night 03 delivery 2, H-01 in NEEDS_HUMAN.md). No contradictory expected values were found. Rule translation, hosted concurrency and latency remain unverified by this run.
+
+The deployment owner should review and integrate the audit branch into main, deploy one worker from main, then verify the served revision, health, a fresh Night 0 replay and a bounded live compilation. SESSION_START provides accounts and balances; the running implementation uses in-memory state and needs no database seed. Keep the host available through 22:00 Dhaka on 12 December. Submit the HTTPS base URL, accessible GitHub repository and explanation video before 22:00 Dhaka on 10 December.
