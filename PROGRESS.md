@@ -111,3 +111,5 @@ Render again passed all 50 deliveries. Its slowest fixture response took 0.288 s
 The updated branch passed all 45 pytest tests and all 50 localhost fixture deliveries. The slowest local delivery took 4.834 seconds. With compilation deliberately unavailable, localhost returned the required 422 on start and duplicate, then applied the default on the next payment. The update failure and retention of the previous ruleset passed in the unit suite.
 
 Three fresh compiler processes preserved the explicit negation and both hour bounds in R-DORM-A. The earlier missed match was not reproduced. The existing Render deployment passed all 50 fixture deliveries. Verification of the updated code on Render awaits deployment by the deployment owner.
+
+Local Night Watch hardening on the audit branch: R-03 has 15 additional HTTP fact cases. The 50 existing deliveries, including all seven exact Night 0 bodies, passed with offline rule fixtures. See LOOP_STATE.md for round results.

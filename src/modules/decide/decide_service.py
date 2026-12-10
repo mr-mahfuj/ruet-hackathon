@@ -5,6 +5,7 @@ process() returns (status, body). It never raises for a valid event.
 """
 
 import asyncio
+import json
 import logging
 import time
 
@@ -66,7 +67,7 @@ def _explanation(decision, reason_codes, matched, facts):
     else:
         why = f"{decision} ({', '.join(reason_codes)}): no rule matched, ruleset default"
     if facts:
-        why += "; facts: " + ", ".join(f"{k}={v}" for k, v in facts.items())
+        why += "; facts: " + ", ".join(f"{k}={json.dumps(v, ensure_ascii=False)}" for k, v in facts.items())
     return why + "."
 
 
